@@ -39,6 +39,9 @@ export const MAX_LENGTHS = {
   url: 240,
   applyUrl: 300,
   deadline: 30,
+  reportDetails: 500,
+  resolutionNote: 400,
+  suspendedReason: 300,
 } as const;
 
 export const PATTERNS = {
@@ -328,6 +331,48 @@ export function formatOpportunityTypeLabel(type: OpportunityType): string {
       return 'Workshop';
     case 'fellowship':
       return 'Fellowship';
+    case 'competition':
+      return 'Competition';
+  }
+}
+
+export function validateReportInput(input: {
+  reason: string;
+  details: string;
+}): FieldErrors<'reason' | 'details'> {
+  const errors: FieldErrors<'reason' | 'details'> = {};
+  const allowed = ['spam', 'harassment', 'inappropriate', 'misinformation', 'impersonation', 'other'];
+  if (!allowed.includes(input.reason)) {
+    errors.reason = 'Select a reason for this report.';
+  }
+  if (input.details.trim().length > MAX_LENGTHS.reportDetails) {
+    errors.details = `Keep details under ${MAX_LENGTHS.reportDetails} characters.`;
+  }
+  return errors;
+}
+
+export function formatModerationActionLabel(action: string): string {
+  switch (action) {
+    case 'suspend_student':
+      return 'Suspended student';
+    case 'reactivate_student':
+      return 'Reactivated student';
+    case 'delete_post':
+      return 'Removed post';
+    case 'review_report':
+      return 'Marked report reviewed';
+    case 'resolve_report':
+      return 'Resolved report';
+    case 'dismiss_report':
+      return 'Dismissed report';
+    case 'create_opportunity':
+      return 'Added opportunity';
+    case 'update_opportunity':
+      return 'Updated opportunity';
+    case 'delete_opportunity':
+      return 'Deleted opportunity';
+    default:
+      return action;
   }
 }
 

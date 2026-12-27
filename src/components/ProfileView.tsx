@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Camera,
   ExternalLink,
+  Flag,
   Loader2,
   Lock,
   LogOut,
@@ -30,6 +31,7 @@ import {
 import { isValidOptionalUrl, MAX_LENGTHS, parseSkills } from '../utils/validation';
 import { Avatar } from './Avatar';
 import { PostCard } from './PostCard';
+import { ReportModal } from './ReportModal';
 
 interface ProfileViewProps {
   profile: StudentProfile;
@@ -63,6 +65,7 @@ export function ProfileView({
   const [saving, setSaving] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -262,30 +265,42 @@ export function ProfileView({
                   </button>
                 </>
               ) : (
-                <button
-                  type="button"
-                  onClick={handleFollowToggle}
-                  disabled={followBusy}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    isFollowing
-                      ? 'border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
-                      : 'bg-blue-600 text-white hover:bg-blue-700'
-                  }`}
-                >
-                  {followBusy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : isFollowing ? (
-                    <>
-                      <UserCheck className="h-3.5 w-3.5" />
-                      Following
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="h-3.5 w-3.5" />
-                      Follow
-                    </>
-                  )}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleFollowToggle}
+                    disabled={followBusy}
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold transition-colors ${
+                      isFollowing
+                        ? 'border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                    }`}
+                  >
+                    {followBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : isFollowing ? (
+                      <>
+                        <UserCheck className="h-3.5 w-3.5" />
+                        Following
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="h-3.5 w-3.5" />
+                        Follow
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReportOpen(true)}
+                    aria-label={`Report profile ${profile.fullName}`}
+                    title="Report student profile"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                  >
+                    <Flag className="h-3.5 w-3.5" />
+                    Report
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -597,6 +612,16 @@ export function ProfileView({
           ))
         )}
       </section>
+
+      <ReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        reporter={currentUser}
+        targetType="student"
+        targetId={profile.uid}
+        targetTitle={`${profile.fullName} (@${profile.username})`}
+        targetAuthorId={profile.uid}
+      />
     </div>
   );
 }

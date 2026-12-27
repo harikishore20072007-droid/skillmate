@@ -43,6 +43,7 @@ const OPP_TABS: Array<{ value: 'all' | 'saved' | OpportunityType; label: string 
   { value: 'hackathon', label: 'Hackathons' },
   { value: 'workshop', label: 'Workshops' },
   { value: 'fellowship', label: 'Fellowships' },
+  { value: 'competition', label: 'Competitions' },
   { value: 'saved', label: 'Saved' },
 ];
 
@@ -402,6 +403,7 @@ export function OpportunitiesView({
                     <option value="hackathon">Hackathon</option>
                     <option value="workshop">Workshop</option>
                     <option value="fellowship">Fellowship</option>
+                    <option value="competition">Competition</option>
                   </select>
                 </div>
               </div>

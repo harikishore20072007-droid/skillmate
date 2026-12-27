@@ -27,7 +27,9 @@ import {
   createStudentAccountDocs,
   fetchOwnProfileBundle,
 } from '../services/skillmateService';
+import { verifyAdminRecord } from '../services/adminService';
 import type {
+  AdminRecord,
   ProfileCompletionInput,
   RegistrationFormInput,
   StudentPrivateInfo,
@@ -40,6 +42,9 @@ interface AuthContextValue {
   user: User | null;
   profile: StudentProfile | null;
   privateInfo: StudentPrivateInfo | null;
+  adminRecord: AdminRecord | null;
+  isAdmin: boolean;
+  adminLoading: boolean;
   authReady: boolean;
   profileLoading: boolean;
   needsProfileCompletion: boolean;
@@ -94,6 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [privateInfo, setPrivateInfo] = useState<StudentPrivateInfo | null>(null);
+  const [adminRecord, setAdminRecord] = useState<AdminRecord | null>(null);
+  const [adminLoading, setAdminLoading] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const [firebaseOffline, setFirebaseOffline] = useState(false);
@@ -114,22 +121,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!nextUser) {
         setProfile(null);
         setPrivateInfo(null);
+        setAdminRecord(null);
+        setAdminLoading(false);
         setPendingDraft(null);
         setAuthReady(true);
         return;
       }
 
       setProfileLoading(true);
+      setAdminLoading(true);
       try {
-        const bundle = await fetchOwnProfileBundle(nextUser.uid);
+        const [bundle, verifiedAdmin] = await Promise.all([
+          fetchOwnProfileBundle(nextUser.uid).catch((err) => {
+            console.error('Failed to load profile bundle:', err);
+            return { profile: null, privateInfo: null };
+          }),
+          verifyAdminRecord(nextUser.uid),
+        ]);
         setProfile(bundle.profile);
         setPrivateInfo(bundle.privateInfo);
-      } catch (err) {
-        console.error('Failed to load profile bundle:', err);
-        setProfile(null);
-        setPrivateInfo(null);
+        setAdminRecord(verifiedAdmin);
       } finally {
         setProfileLoading(false);
+        setAdminLoading(false);
         setAuthReady(true);
       }
     });
@@ -245,10 +259,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signOut(auth);
     setProfile(null);
     setPrivateInfo(null);
+    setAdminRecord(null);
     setPendingDraft(null);
   }, []);
 
-  const needsProfileCompletion = Boolean(user && authReady && !profileLoading && !profile);
+  const needsProfileCompletion = Boolean(
+    user && authReady && !profileLoading && !profile && !adminRecord
+  );
 
   return (
     <AuthContext.Provider
@@ -256,6 +273,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         privateInfo,
+        adminRecord,
+        isAdmin: Boolean(adminRecord),
+        adminLoading,
         authReady,
         profileLoading,
         needsProfileCompletion,

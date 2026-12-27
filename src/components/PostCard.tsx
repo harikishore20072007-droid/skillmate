@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import {
   ExternalLink,
+  Flag,
   Heart,
   Loader2,
   MessageSquare,
@@ -16,6 +17,7 @@ import {
 import type { Post, PostComment, StudentProfile } from '../types';
 import { formatPostTypeLabel, formatRelativeTime } from '../utils/validation';
 import { Avatar } from './Avatar';
+import { ReportModal } from './ReportModal';
 
 interface PostCardProps {
   post: Post;
@@ -40,6 +42,7 @@ export function PostCard({
   const [commentText, setCommentText] = useState('');
   const [commentBusy, setCommentBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [actionError, setActionError] = useState('');
 
   const isOwner = post.authorId === currentUser.uid;
@@ -130,7 +133,7 @@ export function PostCard({
           <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
             {formatPostTypeLabel(post.postType)}
           </span>
-          {isOwner && (
+          {isOwner ? (
             <button
               type="button"
               onClick={handleDelete}
@@ -143,6 +146,16 @@ export function PostCard({
               ) : (
                 <Trash2 className="h-3.5 w-3.5" />
               )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              aria-label={`Report post ${post.title}`}
+              title="Report post"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            >
+              <Flag className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
@@ -298,6 +311,15 @@ export function PostCard({
           </form>
         </div>
       )}
+      <ReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        reporter={currentUser}
+        targetType="post"
+        targetId={post.id}
+        targetTitle={post.title}
+        targetAuthorId={post.authorId}
+      />
     </article>
   );
 }

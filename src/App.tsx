@@ -11,6 +11,10 @@ import {
   User as UserIcon,
   Users,
 } from 'lucide-react';
+import { AdminAccessDenied } from './components/admin/AdminAccessDenied';
+import { AdminDashboard } from './components/admin/AdminDashboard';
+import { AdminLoginScreen } from './components/admin/AdminLoginScreen';
+import { SuspendedAccountScreen } from './components/admin/SuspendedAccountScreen';
 import { AuthScreen } from './components/AuthScreen';
 import { Avatar } from './components/Avatar';
 import { BrandMark } from './components/BrandMark';
@@ -43,6 +47,7 @@ import type {
   StudentProfile,
   TeammateCall,
 } from './types';
+import { buildAdminPath, parseAppRoute } from './utils/router';
 
 const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
@@ -57,6 +62,9 @@ function WorkspaceShell() {
     user,
     profile,
     privateInfo,
+    adminRecord,
+    isAdmin,
+    adminLoading,
     authReady,
     profileLoading,
     needsProfileCompletion,
@@ -65,11 +73,46 @@ function WorkspaceShell() {
   } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
+  const route = parseAppRoute(pathname);
+
+  useEffect(() => {
+    const handlePopState = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  function navigateTo(nextPath: string, replace = false) {
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      if (replace) {
+        window.history.replaceState({}, '', nextPath);
+      } else {
+        window.history.pushState({}, '', nextPath);
+      }
+    }
+    setPathname(nextPath);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // Keep browser URL synced when redirecting between /admin and /admin/login
+  useEffect(() => {
+    if (!authReady || (user && adminLoading)) return;
+    if (route.kind === 'admin' && !user) {
+      window.history.replaceState({}, '', '/admin/login');
+      setPathname('/admin/login');
+    } else if (route.kind === 'admin_login' && user && isAdmin && adminRecord) {
+      window.history.replaceState({}, '', '/admin');
+      setPathname('/admin');
+    }
+  }, [authReady, adminLoading, user, isAdmin, adminRecord, route.kind]);
+
   const [activeNav, setActiveNav] = useState<NavSection>('home');
   const [selectedProfileUid, setSelectedProfileUid] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
 
-  // Real-time Firestore state
+  // Real-time Firestore state (student workspace only)
   const [posts, setPosts] = useState<Post[]>([]);
   const [postsLoading, setPostsLoading] = useState(true);
   const [postsError, setPostsError] = useState('');
@@ -87,7 +130,8 @@ function WorkspaceShell() {
   const [savedOpportunityIds, setSavedOpportunityIds] = useState<Set<string>>(new Set());
   const [likedPostIds, setLikedPostIds] = useState<Set<string>>(new Set());
 
-  const uid = profile?.uid ?? null;
+  const isSuspended = profile?.accountStatus === 'suspended';
+  const uid = route.kind === 'student' && !isSuspended ? (profile?.uid ?? null) : null;
 
   useEffect(() => {
     if (!authReady || !uid) return;
@@ -141,6 +185,79 @@ function WorkspaceShell() {
     return <FirebaseSetupScreen reason="offline" />;
   }
 
+  // Protected Admin Login & Admin Console Routes
+  if (route.kind === 'admin_login' || route.kind === 'admin') {
+    if (!authReady || (user && adminLoading)) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 text-slate-600 dark:bg-[#0B1120] dark:text-slate-300">
+          <BrandMark />
+          <div className="flex items-center gap-2 text-xs">
+            <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+            Verifying administrator access...
+          </div>
+        </div>
+      );
+    }
+
+    if (route.kind === 'admin_login') {
+      if (user && isAdmin && adminRecord) {
+        return (
+          <AdminDashboard
+            admin={adminRecord}
+            section="overview"
+            onSelectSection={(next) => navigateTo(buildAdminPath(next))}
+            onReturnToApp={() => navigateTo('/')}
+            onSignOut={async () => {
+              await logout();
+              navigateTo('/admin/login', true);
+            }}
+          />
+        );
+      }
+      return (
+        <AdminLoginScreen
+          onSuccess={() => navigateTo('/admin', true)}
+          onBackToStudent={() => navigateTo('/')}
+        />
+      );
+    }
+
+    if (!user) {
+      return (
+        <AdminLoginScreen
+          onSuccess={() => navigateTo('/admin', true)}
+          onBackToStudent={() => navigateTo('/')}
+        />
+      );
+    }
+
+    if (!isAdmin || !adminRecord) {
+      return (
+        <AdminAccessDenied
+          email={user.email}
+          onReturnHome={() => navigateTo('/')}
+          onSignOut={async () => {
+            await logout();
+            navigateTo('/admin/login', true);
+          }}
+        />
+      );
+    }
+
+    return (
+      <AdminDashboard
+        admin={adminRecord}
+        section={route.section}
+        onSelectSection={(next) => navigateTo(buildAdminPath(next))}
+        onReturnToApp={() => navigateTo('/')}
+        onSignOut={async () => {
+          await logout();
+          navigateTo('/admin/login', true);
+        }}
+      />
+    );
+  }
+
   if (!authReady || (user && profileLoading)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 text-slate-600 dark:bg-[#0B1120] dark:text-slate-300">
@@ -159,6 +276,10 @@ function WorkspaceShell() {
 
   if (needsProfileCompletion || !profile) {
     return <CompleteProfileScreen />;
+  }
+
+  if (isSuspended) {
+    return <SuspendedAccountScreen reason={profile.suspendedReason} onSignOut={logout} />;
   }
 
   function handleNavigate(section: NavSection) {

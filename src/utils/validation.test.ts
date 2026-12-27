@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  formatModerationActionLabel,
+  formatOpportunityTypeLabel,
   formatRelativeTime,
   hasFieldErrors,
   normalizeUsername,
   parseSkills,
   validatePostInput,
   validateRegistration,
+  validateReportInput,
   validateTeammateCallInput,
   isValidOptionalUrl,
 } from './validation';
@@ -111,4 +114,24 @@ test('formatRelativeTime formats timestamps cleanly', () => {
   assert.equal(formatRelativeTime(now - 5 * 60_000, now), '5m ago');
   assert.equal(formatRelativeTime(now - 3 * 3600_000, now), '3h ago');
   assert.equal(formatRelativeTime(now - 2 * 86400_000, now), '2d ago');
+});
+
+test('validateReportInput enforces valid reasons and max detail length', () => {
+  const badReason = validateReportInput({ reason: 'not_real', details: 'ok' });
+  assert.ok(badReason.reason);
+
+  const tooLong = validateReportInput({ reason: 'spam', details: 'x'.repeat(501) });
+  assert.ok(tooLong.details);
+
+  const valid = validateReportInput({ reason: 'inappropriate', details: 'Contains off-topic spam links.' });
+  assert.equal(hasFieldErrors(valid), false);
+});
+
+test('formatOpportunityTypeLabel and formatModerationActionLabel cover new admin values', () => {
+  assert.equal(formatOpportunityTypeLabel('competition'), 'Competition');
+  assert.equal(formatModerationActionLabel('suspend_student'), 'Suspended student');
+  assert.equal(formatModerationActionLabel('reactivate_student'), 'Reactivated student');
+  assert.equal(formatModerationActionLabel('delete_post'), 'Removed post');
+  assert.equal(formatModerationActionLabel('resolve_report'), 'Resolved report');
+  assert.equal(formatModerationActionLabel('create_opportunity'), 'Added opportunity');
 });

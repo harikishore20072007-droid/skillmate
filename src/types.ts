@@ -19,7 +19,12 @@ export const YEAR_OF_STUDY_OPTIONS: YearOfStudy[] = [
 
 export type PostType = 'project' | 'innovation' | 'achievement' | 'update';
 
-export type OpportunityType = 'internship' | 'hackathon' | 'workshop' | 'fellowship';
+export type OpportunityType =
+  | 'internship'
+  | 'hackathon'
+  | 'workshop'
+  | 'fellowship'
+  | 'competition';
 
 export type OpportunityMode = 'remote' | 'onsite' | 'hybrid';
 
@@ -48,6 +53,8 @@ export interface StudentProfile {
   followersCount: number;
   followingCount: number;
   postsCount: number;
+  accountStatus?: 'active' | 'suspended';
+  suspendedReason?: string;
   visibility: 'public';
   createdAt?: FirestoreTimestampLike;
   updatedAt?: FirestoreTimestampLike;
@@ -165,6 +172,76 @@ export interface ProfileCompletionInput {
   phoneNumber: string;
   headline?: string;
   skillsInput?: string;
+}
+
+export type ReportTargetType = 'post' | 'student';
+
+export type ReportReason =
+  | 'spam'
+  | 'harassment'
+  | 'inappropriate'
+  | 'misinformation'
+  | 'impersonation'
+  | 'other';
+
+export type ReportStatus = 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+
+export const REPORT_REASON_OPTIONS: Array<{ value: ReportReason; label: string }> = [
+  { value: 'spam', label: 'Spam or self-promotion' },
+  { value: 'harassment', label: 'Harassment or bullying' },
+  { value: 'inappropriate', label: 'Inappropriate or unsafe content' },
+  { value: 'misinformation', label: 'Misleading or false information' },
+  { value: 'impersonation', label: 'Impersonation or fake profile' },
+  { value: 'other', label: 'Other concern' },
+];
+
+export interface AdminRecord {
+  uid: string;
+  email: string;
+  role: 'admin' | 'super_admin';
+  displayName?: string;
+  createdAt?: FirestoreTimestampLike;
+}
+
+export interface ContentReport {
+  id: string;
+  reporterId: string;
+  reporterName: string;
+  reporterUsername: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  targetTitle: string;
+  targetAuthorId: string;
+  reason: ReportReason;
+  details: string;
+  status: ReportStatus;
+  resolutionNote?: string;
+  reviewedBy?: string;
+  createdAt?: FirestoreTimestampLike;
+  updatedAt?: FirestoreTimestampLike;
+}
+
+export type ModerationAction =
+  | 'suspend_student'
+  | 'reactivate_student'
+  | 'delete_post'
+  | 'review_report'
+  | 'resolve_report'
+  | 'dismiss_report'
+  | 'create_opportunity'
+  | 'update_opportunity'
+  | 'delete_opportunity';
+
+export interface ModerationLog {
+  id: string;
+  adminId: string;
+  adminEmail: string;
+  action: ModerationAction;
+  targetType: 'student' | 'post' | 'report' | 'opportunity';
+  targetId: string;
+  targetLabel: string;
+  note: string;
+  createdAt?: FirestoreTimestampLike;
 }
 
 export const SUGGESTED_SKILLS = [
