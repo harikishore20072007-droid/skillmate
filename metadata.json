@@ -1,0 +1,6 @@
+{
+  "name": "SkillMate",
+  "description": "Your Skills. Your Network. Your Opportunities. A student networking platform for sharing innovations, discovering peers by skills, finding hackathon teammates, and exploring internships.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

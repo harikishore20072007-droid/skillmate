@@ -1,0 +1,653 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Public student profile displayed across SkillMate without private PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "collegeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "yearOfStudy": {
+          "type": "string",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year", "Postgraduate", "PhD"]
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "skills": {
+          "type": "array",
+          "description": "Maximum 15 skill strings, each up to 32 characters."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "portfolioUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "openToCollaborate": {
+          "type": "boolean"
+        },
+        "followersCount": {
+          "type": "number"
+        },
+        "followingCount": {
+          "type": "number"
+        },
+        "postsCount": {
+          "type": "number"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "username",
+        "collegeName",
+        "department",
+        "yearOfStudy",
+        "headline",
+        "bio",
+        "skills",
+        "avatarUrl",
+        "openToCollaborate",
+        "followersCount",
+        "followingCount",
+        "postsCount",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentPrivateInfo": {
+      "title": "StudentPrivateInfo",
+      "description": "Strictly private student PII accessible only by the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "phoneNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^[+0-9()\\s\\-]+$"
+        },
+        "registerNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9\\-/]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "phoneNumber", "registerNumber", "updatedAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Atomic unique username reservation document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "username", "createdAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Student project, innovation, achievement, or milestone post.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorUsername": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "authorCollege": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "authorDepartment": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "authorAvatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "postType": {
+          "type": "string",
+          "enum": ["project", "innovation", "achievement", "update"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "content": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "skills": {
+          "type": "array",
+          "description": "Maximum 8 skill tags."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "repoUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "demoUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "likesCount": {
+          "type": "number"
+        },
+        "commentsCount": {
+          "type": "number"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorUsername",
+        "authorCollege",
+        "authorDepartment",
+        "authorAvatarUrl",
+        "postType",
+        "title",
+        "content",
+        "skills",
+        "mediaUrl",
+        "likesCount",
+        "commentsCount",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Individual student like on a post.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a student post.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorUsername": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "authorAvatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorId", "authorName", "authorUsername", "authorAvatarUrl", "text", "createdAt"]
+    },
+    "Follow": {
+      "title": "Follow",
+      "description": "Follower relationship edge between two students.",
+      "type": "object",
+      "properties": {
+        "followerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "followingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["followerId", "followingId", "createdAt"]
+    },
+    "TeammateCall": {
+      "title": "TeammateCall",
+      "description": "Open request to recruit teammates for a hackathon or project.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorUsername": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "authorCollege": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "eventOrProject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "neededSkills": {
+          "type": "array",
+          "description": "Maximum 8 required skills."
+        },
+        "teamSize": {
+          "type": "number"
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "closed"]
+        },
+        "applicantsCount": {
+          "type": "number"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorUsername",
+        "authorCollege",
+        "title",
+        "eventOrProject",
+        "description",
+        "neededSkills",
+        "teamSize",
+        "deadline",
+        "status",
+        "applicantsCount",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamApplication": {
+      "title": "TeamApplication",
+      "description": "Student application to join a teammate call.",
+      "type": "object",
+      "properties": {
+        "applicantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "applicantUsername": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "applicantCollege": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "skills": {
+          "type": "array",
+          "description": "Maximum 8 skills."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "applicantId",
+        "applicantName",
+        "applicantUsername",
+        "applicantCollege",
+        "message",
+        "skills",
+        "status",
+        "createdAt"
+      ]
+    },
+    "Opportunity": {
+      "title": "Opportunity",
+      "description": "Internship, hackathon, workshop, or fellowship opportunity.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorCollege": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "type": {
+          "type": "string",
+          "enum": ["internship", "hackathon", "workshop", "fellowship"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["remote", "onsite", "hybrid"]
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "applyUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "skills": {
+          "type": "array",
+          "description": "Maximum 8 relevant skills."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorCollege",
+        "title",
+        "organization",
+        "type",
+        "mode",
+        "location",
+        "deadline",
+        "applyUrl",
+        "description",
+        "skills",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedOpportunity": {
+      "title": "SavedOpportunity",
+      "description": "Bookmarked opportunity belonging to a student.",
+      "type": "object",
+      "properties": {
+        "opportunityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["opportunityId", "savedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Public student profile documents without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/StudentPrivateInfo" },
+      "description": "Private student PII (email, phoneNumber, registerNumber) restricted strictly to owner."
+    },
+    "/users/{userId}/savedOpportunities/{opportunityId}": {
+      "schema": { "$ref": "#/entities/SavedOpportunity" },
+      "description": "Student's bookmarked opportunities."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Unique lowercase username reservation documents."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Public student feed posts (projects, innovations, achievements, updates)."
+    },
+    "/posts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "Subcollection tracking student likes per post."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Subcollection tracking student comments per post."
+    },
+    "/follows/{followId}": {
+      "schema": { "$ref": "#/entities/Follow" },
+      "description": "Social graph edges keyed as {followerId}_{followingId}."
+    },
+    "/teammateCalls/{callId}": {
+      "schema": { "$ref": "#/entities/TeammateCall" },
+      "description": "Open calls to recruit teammates for hackathons and projects."
+    },
+    "/teammateCalls/{callId}/applications/{userId}": {
+      "schema": { "$ref": "#/entities/TeamApplication" },
+      "description": "Student applications submitted to a teammate call."
+    },
+    "/opportunities/{opportunityId}": {
+      "schema": { "$ref": "#/entities/Opportunity" },
+      "description": "Internships, hackathons, fellowships, and workshops shared on SkillMate."
+    }
+  }
+}

@@ -1,0 +1,599 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Hardened Primitives
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidOptionalUrl(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (val == '' || val.matches('^https?://.*') || val.matches('^/src/assets/images/.*'));
+    }
+
+    function isBoundedStringList(listVal, maxItems) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 32));
+    }
+
+    function isValidUsernameStr(val) {
+      return val is string
+        && val.size() >= 3
+        && val.size() <= 30
+        && val.matches('^[a-z0-9_]+$');
+    }
+
+    function isValidYear(val) {
+      return val in ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year', 'Postgraduate', 'PhD'];
+    }
+
+    // ------------------------------------------------------------------
+    // Entity Validation Blueprints (verbatim from firebase-blueprint.json)
+    // ------------------------------------------------------------------
+    function isValidStudentProfile(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'username', 'collegeName', 'department',
+          'yearOfStudy', 'headline', 'bio', 'skills', 'avatarUrl',
+          'openToCollaborate', 'followersCount', 'followingCount',
+          'postsCount', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'username', 'collegeName', 'department',
+          'yearOfStudy', 'headline', 'bio', 'skills', 'avatarUrl',
+          'githubUrl', 'linkedinUrl', 'portfolioUrl', 'openToCollaborate',
+          'followersCount', 'followingCount', 'postsCount',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && isValidUsernameStr(data.username)
+        && data.collegeName is string && data.collegeName.size() >= 2 && data.collegeName.size() <= 120
+        && data.department is string && data.department.size() >= 2 && data.department.size() <= 80
+        && isValidYear(data.yearOfStudy)
+        && data.headline is string && data.headline.size() <= 120
+        && data.bio is string && data.bio.size() <= 400
+        && isBoundedStringList(data.skills, 15)
+        && isValidOptionalUrl(data.avatarUrl, 500)
+        && (!('githubUrl' in data) || isValidOptionalUrl(data.githubUrl, 240))
+        && (!('linkedinUrl' in data) || isValidOptionalUrl(data.linkedinUrl, 240))
+        && (!('portfolioUrl' in data) || isValidOptionalUrl(data.portfolioUrl, 240))
+        && data.openToCollaborate is bool
+        && data.followersCount is number && data.followersCount >= 0
+        && data.followingCount is number && data.followingCount >= 0
+        && data.postsCount is number && data.postsCount >= 0
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'phoneNumber', 'registerNumber', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phoneNumber', 'registerNumber', 'updatedAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.phoneNumber is string && data.phoneNumber.size() >= 7 && data.phoneNumber.size() <= 24
+        && data.phoneNumber.matches('^[+0-9()\\s\\-]+$')
+        && data.registerNumber is string && data.registerNumber.size() >= 3 && data.registerNumber.size() <= 40
+        && data.registerNumber.matches('^[A-Za-z0-9\\-/]+$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUsernameReservation(data, username) {
+      return data.keys().hasAll(['uid', 'username', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'username', 'createdAt'])
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isValidUsernameStr(username)
+        && data.username == username
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'authorUsername', 'authorCollege',
+          'authorDepartment', 'authorAvatarUrl', 'postType', 'title',
+          'content', 'skills', 'mediaUrl', 'likesCount', 'commentsCount',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'authorUsername', 'authorCollege',
+          'authorDepartment', 'authorAvatarUrl', 'postType', 'title',
+          'content', 'skills', 'mediaUrl', 'repoUrl', 'demoUrl',
+          'likesCount', 'commentsCount', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isValidUsernameStr(data.authorUsername)
+        && data.authorCollege is string && data.authorCollege.size() <= 120
+        && data.authorDepartment is string && data.authorDepartment.size() <= 80
+        && isValidOptionalUrl(data.authorAvatarUrl, 500)
+        && data.postType in ['project', 'innovation', 'achievement', 'update']
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.content is string && data.content.size() >= 10 && data.content.size() <= 2000
+        && isBoundedStringList(data.skills, 8)
+        && isValidOptionalUrl(data.mediaUrl, 500)
+        && (!('repoUrl' in data) || isValidOptionalUrl(data.repoUrl, 240))
+        && (!('demoUrl' in data) || isValidOptionalUrl(data.demoUrl, 240))
+        && data.likesCount is number && data.likesCount >= 0
+        && data.commentsCount is number && data.commentsCount >= 0
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPostLike(data, userId) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'createdAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPostComment(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'authorUsername', 'authorAvatarUrl', 'text', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'authorUsername', 'authorAvatarUrl', 'text', 'createdAt'])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isValidUsernameStr(data.authorUsername)
+        && isValidOptionalUrl(data.authorAvatarUrl, 500)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFollow(data, followId) {
+      return data.keys().hasAll(['followerId', 'followingId', 'createdAt'])
+        && data.keys().hasOnly(['followerId', 'followingId', 'createdAt'])
+        && isValidId(data.followerId)
+        && isValidId(data.followingId)
+        && data.followerId != data.followingId
+        && followId == data.followerId + '_' + data.followingId
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTeammateCall(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'authorUsername', 'authorCollege',
+          'title', 'eventOrProject', 'description', 'neededSkills',
+          'teamSize', 'deadline', 'status', 'applicantsCount',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'authorUsername', 'authorCollege',
+          'title', 'eventOrProject', 'description', 'neededSkills',
+          'teamSize', 'deadline', 'status', 'applicantsCount',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isValidUsernameStr(data.authorUsername)
+        && data.authorCollege is string && data.authorCollege.size() <= 120
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.eventOrProject is string && data.eventOrProject.size() >= 2 && data.eventOrProject.size() <= 100
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1200
+        && isBoundedStringList(data.neededSkills, 8)
+        && data.teamSize is number && data.teamSize >= 2 && data.teamSize <= 12
+        && data.deadline is string && data.deadline.size() <= 30
+        && data.status in ['open', 'closed']
+        && data.applicantsCount is number && data.applicantsCount >= 0
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamApplication(data, userId) {
+      return data.keys().hasAll([
+          'applicantId', 'applicantName', 'applicantUsername',
+          'applicantCollege', 'message', 'skills', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'applicantId', 'applicantName', 'applicantUsername',
+          'applicantCollege', 'message', 'skills', 'status', 'createdAt'
+        ])
+        && data.applicantId == userId
+        && isValidId(data.applicantId)
+        && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 80
+        && isValidUsernameStr(data.applicantUsername)
+        && data.applicantCollege is string && data.applicantCollege.size() <= 120
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 600
+        && isBoundedStringList(data.skills, 8)
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOpportunity(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'authorCollege', 'title',
+          'organization', 'type', 'mode', 'location', 'deadline',
+          'applyUrl', 'description', 'skills', 'visibility',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'authorCollege', 'title',
+          'organization', 'type', 'mode', 'location', 'deadline',
+          'applyUrl', 'description', 'skills', 'visibility',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.authorCollege is string && data.authorCollege.size() <= 120
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.organization is string && data.organization.size() >= 2 && data.organization.size() <= 100
+        && data.type in ['internship', 'hackathon', 'workshop', 'fellowship']
+        && data.mode in ['remote', 'onsite', 'hybrid']
+        && data.location is string && data.location.size() <= 100
+        && data.deadline is string && data.deadline.size() <= 30
+        && isValidOptionalUrl(data.applyUrl, 300)
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1200
+        && isBoundedStringList(data.skills, 8)
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedOpportunity(data, opportunityId) {
+      return data.keys().hasAll(['opportunityId', 'savedAt'])
+        && data.keys().hasOnly(['opportunityId', 'savedAt'])
+        && data.opportunityId == opportunityId
+        && isValidId(data.opportunityId)
+        && data.savedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} - Public Student Profiles (no PII)
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().followersCount == 0
+        && incoming().followingCount == 0
+        && incoming().postsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/usernames/$(incoming().username))
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.uid == userId;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().username == existing().username
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner updates profile details
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'collegeName', 'department', 'yearOfStudy',
+              'headline', 'bio', 'skills', 'avatarUrl',
+              'githubUrl', 'linkedinUrl', 'portfolioUrl',
+              'openToCollaborate', 'updatedAt'
+            ])
+          )
+          // Action 2: Owner updates own followingCount or postsCount by +/- 1
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['followingCount', 'updatedAt'])
+            && (incoming().followingCount == existing().followingCount + 1 || incoming().followingCount == existing().followingCount - 1)
+          )
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['postsCount', 'updatedAt'])
+            && (incoming().postsCount == existing().postsCount + 1 || incoming().postsCount == existing().postsCount - 1)
+          )
+          // Action 3: Peer increments/decrements followersCount when following/unfollowing atomically
+          || (
+            isSignedIn()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt'])
+            && (
+              (incoming().followersCount == existing().followersCount + 1
+                && existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + userId)))
+              || (incoming().followersCount == existing().followersCount - 1
+                && !existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + userId)))
+            )
+          )
+        );
+
+      allow delete: if false;
+
+      // Private PII subcollection - strictly owner only
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'info';
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'info'
+          && isValidPrivateInfo(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'info'
+          && isValidPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'email', 'phoneNumber', 'registerNumber', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // Saved/bookmarked opportunities - strictly owner only
+      match /savedOpportunities/{opportunityId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(opportunityId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(opportunityId)
+          && isValidSavedOpportunity(incoming(), opportunityId)
+          && incoming().savedAt == request.time
+          && exists(/databases/$(database)/documents/opportunities/$(opportunityId));
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(opportunityId);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /usernames/{username} - Unique Username Reservations
+    // ------------------------------------------------------------------
+    match /usernames/{username} {
+      allow get: if isSignedIn() && isValidUsernameStr(username);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidUsernameStr(username)
+        && isValidUsernameReservation(incoming(), username)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidUsernameStr(username) && existing().uid == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // /posts/{postId} - Innovations, Projects & Achievements Feed
+    // ------------------------------------------------------------------
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isSignedIn()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().commentsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Author edits post content
+          (
+            existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'content', 'postType', 'skills', 'mediaUrl', 'repoUrl', 'demoUrl', 'updatedAt'
+            ])
+          )
+          // Action 2: Atomic like/unlike counter sync
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && (
+              (incoming().likesCount == existing().likesCount + 1
+                && existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)))
+              || (incoming().likesCount == existing().likesCount - 1
+                && !existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)))
+            )
+          )
+          // Action 3: Atomic comment counter increment
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt'])
+            && incoming().commentsCount == existing().commentsCount + 1
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt'])
+            && incoming().commentsCount == existing().commentsCount - 1
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      // Likes subcollection
+      match /likes/{userId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(userId);
+        allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(postId)
+          && isValidId(userId)
+          && isValidPostLike(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/posts/$(postId));
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(postId) && isValidId(userId);
+      }
+
+      // Comments subcollection
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId);
+        allow list: if isSignedIn() && exists(/databases/$(database)/documents/posts/$(postId));
+        allow create: if isSignedIn()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && isValidPostComment(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/posts/$(postId));
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && (
+            existing().authorId == request.auth.uid
+            || get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid
+          );
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /follows/{followId} - Social Graph Connections
+    // ------------------------------------------------------------------
+    match /follows/{followId} {
+      allow get: if isSignedIn() && isValidId(followId);
+      allow list: if isSignedIn()
+        && (resource.data.followerId == request.auth.uid || resource.data.followingId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(followId)
+        && isValidFollow(incoming(), followId)
+        && incoming().followerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(incoming().followingId));
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isValidId(followId)
+        && existing().followerId == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // /teammateCalls/{callId} - Hackathon & Project Teammate Finder
+    // ------------------------------------------------------------------
+    match /teammateCalls/{callId} {
+      allow get: if isSignedIn() && isValidId(callId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isSignedIn()
+        && isValidId(callId)
+        && isValidTeammateCall(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().applicantsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(callId)
+        && isValidTeammateCall(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner updates call details or status
+          (
+            existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'eventOrProject', 'description', 'neededSkills',
+              'teamSize', 'deadline', 'status', 'updatedAt'
+            ])
+          )
+          // Action 2: Applicant atomically increments applicantsCount on open call
+          || (
+            existing().status == 'open'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['applicantsCount', 'updatedAt'])
+            && incoming().applicantsCount == existing().applicantsCount + 1
+            && existsAfter(/databases/$(database)/documents/teammateCalls/$(callId)/applications/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(callId) && existing().authorId == request.auth.uid;
+
+      // Applications subcollection
+      match /applications/{userId} {
+        allow get: if isSignedIn()
+          && isValidId(callId)
+          && isValidId(userId)
+          && (
+            request.auth.uid == userId
+            || get(/databases/$(database)/documents/teammateCalls/$(callId)).data.authorId == request.auth.uid
+          );
+        allow list: if isSignedIn()
+          && (
+            resource.data.applicantId == request.auth.uid
+            || get(/databases/$(database)/documents/teammateCalls/$(callId)).data.authorId == request.auth.uid
+          );
+        allow create: if isOwner(userId)
+          && isValidId(callId)
+          && isValidId(userId)
+          && isValidTeamApplication(incoming(), userId)
+          && incoming().status == 'pending'
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/teammateCalls/$(callId)).data.status == 'open'
+          && get(/databases/$(database)/documents/teammateCalls/$(callId)).data.authorId != request.auth.uid;
+        allow update: if isSignedIn()
+          && isValidId(callId)
+          && isValidId(userId)
+          && isValidTeamApplication(incoming(), userId)
+          && existing().status == 'pending'
+          && get(/databases/$(database)/documents/teammateCalls/$(callId)).data.authorId == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+        allow delete: if isOwner(userId) && isValidId(callId) && isValidId(userId);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /opportunities/{opportunityId} - Internships, Hackathons, Fellowships
+    // ------------------------------------------------------------------
+    match /opportunities/{opportunityId} {
+      allow get: if isSignedIn() && isValidId(opportunityId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isSignedIn()
+        && isValidId(opportunityId)
+        && isValidOpportunity(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(opportunityId)
+        && isValidOpportunity(incoming())
+        && existing().authorId == request.auth.uid
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'organization', 'type', 'mode', 'location',
+          'deadline', 'applyUrl', 'description', 'skills', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(opportunityId) && existing().authorId == request.auth.uid;
+    }
+  }
+}
